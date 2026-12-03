@@ -497,20 +497,22 @@ elev_2 <- extend(zion_elevation, c(1, 2))
 Performing algebraic operations on objects with different extents doesn't work.
 
 ```{r}
-
+elev + elev_2
 ```
 
 We can align the extent of the 2 rasters using the `extend()` function. Here we extend the `zion_elevation` object to the extent of elev_2 by adding NAs.
 
 ```{r}
-
+elev_3 <- extend(zion_elevation, elev_2)
 ```
 
 ### Origin
 The origin function returns the coordinates of the cell corner closes to the coordinates (0,0). 
 
 ```{r}
+origin(zion_elevation)
 
+origin(elev_2)
 ```
 
 ### Resolution
@@ -520,7 +522,7 @@ Raster datasets can also differ in their resolution. To match resolutions we can
 When decreasing the resolution of rasters, we are effectively combining multiple cells into a single cell. Let's start by coarsening the resolution of the Zion elevation data by a factor of 5, by taking the mean value of cells.
 
 ```{r}
-
+zion_elevation_coarse <-  aggregate(zion_elevation, fact = 5, fun = mean) 
 ```
 
 ```{r}
@@ -564,7 +566,15 @@ No! There is no way for us to exactly recover the original data from the aggrega
 :::
 
 ```{r include=TRUE}
+# disaggregate the aggregated raster
+zion_elevation_disagg <- disagg(zion_elevation_coarse, fact = 5, method = "bilinear")
 
+# check whether the disaggregated version matches the original
+if(identical(zion_elevation, zion_elevation_disagg)){
+  print("disaggregated data matches original")
+} else {
+  warning("disaggregated data does not match original")
+}
 ```
 
 ```{r}
@@ -591,7 +601,12 @@ But what do we do in the case where we have two or more rasters with different o
 In most cases, the target raster would be an object you are already working with, but here we define a target raster.
 
 ```{r include=TRUE}
+target_rast <- rast(xmin = -113.2, xmax = -112.9,
+                  ymin = 37.14, ymax = 37.5,
+                  nrow = 450, ncol = 460, 
+                  crs = crs(zion_elevation))
 
+zion_elevation_resample <- resample(zion_elevation, y = target_rast, method = "bilinear")
 ```
 
 ```{r}

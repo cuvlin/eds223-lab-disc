@@ -1,0 +1,68 @@
+Uploading Libraries
+```{r}
+# Load in packages
+library(terra)
+library(sf)
+library(tmap)
+library(tidyverse)
+library(kableExtra)
+```
+
+
+```{r}
+# Landsat 5: band 3 is red and band 4 is nir
+lt05_red <- rast(
+  '/Users/cuvlin/Documents/MEDS/eds223/eds223-lab-disc/data/hackathon/LT05_L2SP_042036_19901028_20200915_02_T1_SR_B3.TIF'
+)
+lt05_nir <- rast(
+  '/Users/cuvlin/Documents/MEDS/eds223/eds223-lab-disc/data/hackathon/LT05_L2SP_042036_19901028_20200915_02_T1_SR_B4.TIF'
+)
+# Landsat 8: band 4 is red and band 5 is nir
+lc08_red <- rast(
+  '/Users/cuvlin/Documents/MEDS/eds223/eds223-lab-disc/data/hackathon/LC08_L2SP_042036_20251028_20251122_02_T1_SR_B4.TIF'
+)
+lc08_nir <- rast(
+  '/Users/cuvlin/Documents/MEDS/eds223/eds223-lab-disc/data/hackathon/LC08_L2SP_042036_20251028_20251122_02_T1_SR_B5.TIF'
+)
+
+# Santa Cruz Shapefile
+sc_geo <- st_read(
+  '/Users/cuvlin/Documents/MEDS/eds223/eds223-lab-disc/data/hackathon/Santa_Cruz_Island_Fox_Range_-_CWHR_M150e_[ds3292]/Santa_Cruz_Island_Fox_Range_-_CWHR_M150e_[ds3292].shp'
+)
+
+# Creating composite images of both bands
+before_composite <- c(lt05_red, lt05_nir)
+after_composite <- c(lc08_red, lc08_nir)
+
+# Creating NDVI function
+ndvi_fun <- function(nir, red) {
+  (nir - red) / (nir + red)
+}
+
+# Apply ndvi to both images
+before_ndvi <- lapp(before_composite[[c(2, 1)]], fun = ndvi_fun)
+after_ndvi <- lapp(after_composite[[c(2, 1)]], fun = ndvi_fun)
+
+# Match crs
+crs <- 'EPSG:4326'
+before_ndvi <- project(before_ndvi, crs)
+after_ndvi <- project(after_ndvi, crs)
+sc_repr <- st_transform(sc_geo, crs = crs)
+
+# Clip both images
+before_clip <- crop(before_ndvi, sc_repr)
+after_clip <- crop(after_ndvi, sc_repr)
+
+# Display both images
+before_map <- tm_shape(before_clip) +
+  tm_raster(fill.legend = tm_legend(title = 'NDVI Value')) +
+  tm_title('NDVI Before') +
+  tm_layout(frame = FALSE)
+
+after_map <- tm_shape(after_clip) +
+  tm_raster(fill.legend = tm_legend(title = 'NDVI Value')) +
+  tm_title('NDVI After') +
+  tm_layout(frame = FALSE)
+
+tmap_arrange(before_map, after_map, ncol = 2)
+```
